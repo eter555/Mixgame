@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GTA Mixgame - Mantenimiento</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #000;
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    overflow: hidden;
+  }
+
+  .bg {
+    position: fixed; inset: 0;
+    background: url('https://i.imgur.com/L0GC8Zm.png') center/cover no-repeat;
+    opacity: 0.15;
+    filter: blur(4px);
+  }
+
+  .container {
+    position: relative; z-index: 2;
+    max-width: 500px;
+    padding: 2rem;
+  }
+
+  .logo-icon {
+    width: 60px; height: 60px;
+    background: #fcaf17;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center; justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem; color: #000;
+    margin-bottom: 1.5rem;
+  }
+
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.5rem, 8vw, 4rem);
+    letter-spacing: 2px;
+    line-height: 1;
+    margin-bottom: 0.5rem;
+  }
+
+  h1 span { color: #fcaf17; }
+
+  .subtitle {
+    font-size: 1rem; color: #777;
+    margin-bottom: 2rem; line-height: 1.7;
+  }
+
+  .status {
+    display: inline-flex; align-items: center; gap: 0.6rem;
+    padding: 0.6rem 1.5rem;
+    background: rgba(252,175,23,0.08);
+    border: 1px solid rgba(252,175,23,0.2);
+    border-radius: 100px;
+    font-size: 0.7rem; font-weight: 700;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    color: #fcaf17;
+    margin-bottom: 2.5rem;
+  }
+
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #fcaf17;
+    animation: blink 1.5s infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .links {
+    display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;
+    margin-top: 2rem;
+  }
+
+  .links a {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    padding: 0.7rem 1.5rem;
+    border: 1.5px solid rgba(255,255,255,0.15);
+    border-radius: 5px;
+    text-decoration: none;
+    font-size: 0.7rem; font-weight: 700;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    transition: border-color 0.3s, background 0.3s;
+  }
+
+  .links a.yt { color: #ff4444; border-color: rgba(255,68,68,0.25); }
+  .links a.yt:hover { background: rgba(255,68,68,0.08); }
+  .links a.dc { color: #7289da; border-color: rgba(114,137,218,0.25); }
+  .links a.dc:hover { background: rgba(114,137,218,0.08); }
+
+  .footer {
+    margin-top: 3rem;
+    font-size: 0.72rem; color: #444;
+  }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="container">
+  <div class="logo-icon">M</div>
+  <h1>GTA <span>MIXGAME</span></h1>
+  <p class="subtitle">Estamos realizando tareas de mantenimiento para mejorar tu experiencia. Volveremos pronto.</p>
+  <div class="status">
+    <div class="status-dot"></div>
+    En mantenimiento
+  </div>
+
+  <div class="links">
+    <a href="https://www.youtube.com/@Misterix555" target="_blank" class="yt">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="#ff4444"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+      YouTube
+    </a>
+    <a href="https://discord.gg/89hMRCmhwj" target="_blank" class="dc">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="#7289da"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+      Discord
+    </a>
+  </div>
+
+  <p class="footer">© 2025 GTA Mixgame — Proyecto comunitario</p>
+</div>
+</body>
+</html>

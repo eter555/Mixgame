@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tienda — GTA Mixgame</title>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #000000; --dark: #0c0c0c; --dark2: #141414; --dark3: #1a1a1a; --dark4: #222222;
+    --yellow: #fcaf17; --yellow-hover: #ffc940;
+    --white: #ffffff; --gray1: #f0f0f0; --gray2: #b0b0b0; --gray3: #777777; --gray4: #444444;
+    --transition: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Inter', sans-serif; background: var(--black); color: var(--white); min-height: 100vh; }
+
+  nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 2rem; height: 60px; background: rgba(0,0,0,0.9);
+    border-bottom: 1px solid var(--dark4); position: sticky; top: 0; z-index: 1000;
+    backdrop-filter: blur(12px);
+  }
+  .nav-logo { font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem; color: var(--white); text-decoration: none; display: flex; align-items: center; gap: 0.5rem; }
+  .logo-icon { width: 30px; height: 30px; background: var(--yellow); border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 1rem; font-weight: 900; color: var(--black); }
+  .nav-right { display: flex; align-items: center; gap: 1rem; }
+  .nav-back { padding: 0.4rem 1rem; background: transparent; border: 1.5px solid var(--dark4); border-radius: 5px; color: var(--gray3); font-family: 'Inter', sans-serif; font-size: 0.65rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; text-decoration: none; transition: all 0.3s; }
+  .nav-back:hover { border-color: var(--yellow); color: var(--yellow); }
+
+  .main { max-width: 1100px; margin: 0 auto; padding: 2.5rem 2rem 4rem; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; }
+  .page-tag { font-size: 0.6rem; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; color: var(--yellow); margin-bottom: 0.3rem; }
+  .page-title { font-family: 'Bebas Neue', sans-serif; font-size: clamp(2rem, 5vw, 3rem); color: var(--white); letter-spacing: 1px; }
+  .page-title span { color: var(--yellow); }
+
+  .shop-coins {
+    display: flex; align-items: center; gap: 0.5rem;
+    padding: 0.5rem 1.2rem; background: rgba(252,175,23,0.08);
+    border: 1px solid rgba(252,175,23,0.2); border-radius: 100px;
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem; color: var(--yellow);
+  }
+
+  .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1.2rem; }
+  .shop-card {
+    background: var(--dark2); border: 1px solid var(--dark4); border-radius: 10px;
+    overflow: hidden; transition: transform 0.3s, border-color 0.3s;
+  }
+  .shop-card:hover { transform: translateY(-3px); border-color: rgba(252,175,23,0.3); }
+  .shop-card-preview { width: 100%; height: 90px; }
+  .shop-card-body { padding: 0.9rem; }
+  .shop-card-name { font-size: 0.85rem; font-weight: 700; color: var(--white); margin-bottom: 0.25rem; }
+  .shop-card-price { display: flex; align-items: center; gap: 0.3rem; font-size: 0.72rem; font-weight: 700; color: var(--yellow); margin-bottom: 0.6rem; }
+  .shop-card-btn {
+    width: 100%; padding: 0.5rem; background: var(--yellow); color: var(--black); border: none;
+    border-radius: 5px; cursor: pointer; font-family: 'Inter', sans-serif;
+    font-size: 0.62rem; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; transition: background 0.2s;
+  }
+  .shop-card-btn:hover { background: var(--yellow-hover); }
+  .shop-card-btn.owned { background: rgba(76,175,80,0.15); color: #4caf50; border: 1px solid rgba(76,175,80,0.3); cursor: default; }
+  .shop-card-btn.locked { background: var(--dark3); color: var(--gray4); border: 1px solid var(--dark4); cursor: not-allowed; }
+
+  .redeem-section {
+    background: var(--dark2); border: 1px solid var(--dark4); border-radius: 10px;
+    padding: 1.5rem; margin-bottom: 2rem;
+  }
+  .redeem-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem; color: var(--white); margin-bottom: 0.8rem; letter-spacing: 1px; }
+  .redeem-row { display: flex; gap: 0.5rem; }
+  .redeem-row input {
+    flex: 1; padding: 0.65rem 0.9rem; background: var(--dark); border: 1.5px solid var(--dark4);
+    border-radius: 5px; font-family: 'Inter', sans-serif; font-size: 0.85rem; color: var(--white);
+    outline: none; text-transform: uppercase; letter-spacing: 2px;
+  }
+  .redeem-row input:focus { border-color: var(--yellow); }
+  .redeem-row button {
+    padding: 0.65rem 1.5rem; background: var(--yellow); color: var(--black); border: none;
+    border-radius: 5px; cursor: pointer; font-family: 'Inter', sans-serif;
+    font-size: 0.65rem; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; transition: background 0.2s;
+  }
+  .redeem-row button:hover { background: var(--yellow-hover); }
+  .redeem-msg { margin-top: 0.6rem; font-size: 0.72rem; display: none; }
+
+  .shop-explore { position: relative; display: inline-block; margin-bottom: 2rem; }
+  .shop-explore-btn {
+    padding: 0.5rem 1.2rem; background: transparent; border: none;
+    font-family: 'Inter', sans-serif; font-size: 0.85rem; font-weight: 700;
+    color: var(--white); cursor: pointer; display: flex; align-items: center; gap: 0.4rem;
+  }
+  .shop-explore-btn:hover { color: var(--yellow); }
+  .shop-explore-btn .arrow { font-size: 0.5rem; transition: transform 0.3s; }
+  .shop-explore-btn.open .arrow { transform: rotate(180deg); }
+
+  .shop-explore-menu {
+    display: none; position: absolute; top: 100%; left: 0;
+    background: var(--dark2); border: 1px solid var(--dark4); border-radius: 8px;
+    min-width: 200px; padding: 0.4rem 0; z-index: 10;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+  }
+  .shop-explore-menu.open { display: block; }
+
+  .shop-explore-item {
+    display: block; width: 100%; padding: 0.55rem 1rem; background: none; border: none;
+    font-family: 'Inter', sans-serif; font-size: 0.78rem; color: var(--gray2);
+    text-align: left; cursor: pointer; transition: background 0.2s, color 0.2s;
+  }
+  .shop-explore-item:hover { background: rgba(255,255,255,0.05); color: var(--white); }
+  .shop-explore-item.active { color: var(--yellow); }
+
+  .not-logged { text-align: center; padding: 4rem 2rem; color: var(--gray4); font-size: 0.9rem; }
+
+  /* Coin Packs */
+  .coin-pack {
+    background: var(--dark2); border: 1px solid var(--dark4); border-radius: 10px;
+    padding: 1.2rem; text-align: center; transition: transform 0.3s, border-color 0.3s;
+    position: relative; overflow: hidden;
+  }
+  .coin-pack:hover { transform: translateY(-3px); border-color: rgba(252,175,23,0.3); }
+  .coin-pack-popular {
+    position: absolute; top: 0; right: 0; background: var(--yellow); color: var(--black);
+    font-size: 0.5rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
+    padding: 0.2rem 0.6rem; border-radius: 0 0 0 8px;
+  }
+  .coin-pack-icon { margin-bottom: 0.5rem; }
+  .coin-pack-amount { font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; color: var(--yellow); }
+  .coin-pack-label { font-size: 0.65rem; color: var(--gray3); margin-bottom: 0.6rem; }
+  .coin-pack-bonus { font-size: 0.58rem; color: #4caf50; font-weight: 700; margin-bottom: 0.5rem; }
+  .coin-pack-price { font-size: 0.9rem; font-weight: 800; color: var(--white); margin-bottom: 0.7rem; }
+  .coin-pack-btn {
+    width: 100%; padding: 0.5rem; background: var(--yellow); color: var(--black); border: none;
+    border-radius: 5px; cursor: pointer; font-family: 'Inter', sans-serif;
+    font-size: 0.62rem; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; transition: background 0.2s;
+  }
+  .coin-pack-btn:hover { background: var(--yellow-hover); }
+
+  /* Payment Modal */
+  .pay-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); z-index:20000; align-items:center; justify-content:center; }
+  .pay-overlay.open { display:flex; }
+  .pay-modal {
+    width:100%; max-width:480px; background:var(--dark2); border:1px solid var(--dark4);
+    border-radius:12px; padding:2rem; margin:1rem; position:relative;
+  }
+  .pay-tag { font-size:0.55rem; font-weight:800; letter-spacing:2.5px; text-transform:uppercase; color:var(--yellow); margin-bottom:0.3rem; }
+  .pay-title { font-family:'Bebas Neue',sans-serif; font-size:1.5rem; color:var(--white); letter-spacing:1px; margin-bottom:0.4rem; }
+  .pay-desc { font-size:0.75rem; color:var(--gray3); margin-bottom:1.2rem; line-height:1.5; }
+  .pay-close { position:absolute; top:1rem; right:1rem; background:none; border:none; color:var(--gray3); font-size:1.2rem; cursor:pointer; }
+  .pay-summary {
+    background:var(--dark); border:1px solid var(--dark4); border-radius:8px;
+    padding:0.8rem 1rem; margin-bottom:1.2rem;
+  }
+  .pay-summary-name { font-size:0.85rem; font-weight:700; color:var(--white); }
+  .pay-summary-detail { font-size:0.68rem; color:var(--gray3); margin-top:0.2rem; }
+  .pay-methods { display:grid; grid-template-columns:1fr 1fr; gap:0.7rem; margin-bottom:1.2rem; }
+  .pay-method {
+    padding:1rem 0.8rem; background:var(--dark); border:1.5px solid var(--dark4);
+    border-radius:8px; cursor:pointer; text-align:center; transition:all 0.3s;
+  }
+  .pay-method:hover { border-color:rgba(255,255,255,0.2); }
+  .pay-method.selected { border-color:var(--yellow); background:rgba(252,175,23,0.05); }
+  .pay-method-name { font-size:0.82rem; font-weight:700; color:var(--white); margin-bottom:0.15rem; }
+  .pay-method-desc { font-size:0.58rem; color:var(--gray4); }
+  .pay-note { font-size:0.6rem; color:var(--gray4); line-height:1.5; margin-bottom:1rem; }
+  .pay-actions { display:flex; gap:0.7rem; }
+  .pay-cancel {
+    flex:1; padding:0.6rem; background:transparent; border:1.5px solid var(--dark4);
+    border-radius:6px; cursor:pointer; font-family:'Inter',sans-serif;
+    font-size:0.65rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase;
+    color:var(--gray3); transition:all 0.3s;
+  }
+  .pay-cancel:hover { border-color:rgba(255,255,255,0.2); color:var(--white); }
+  .pay-confirm {
+    flex:1.5; padding:0.6rem; background:var(--yellow); color:var(--black); border:none;
+    border-radius:6px; cursor:pointer; font-family:'Inter',sans-serif;
+    font-size:0.65rem; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; transition:background 0.2s;
+  }
+  .pay-confirm:hover { background:var(--yellow-hover); }
+
+  /* Cart */
+  .cart-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:9999; }
+  .cart-overlay.open { display:block; }
+  .cart-panel {
+    position:fixed; top:0; right:0; bottom:0; width:360px; max-width:100%;
+    background:var(--dark2); border-left:1px solid var(--dark4);
+    z-index:10000; transform:translateX(100%); transition:transform 0.3s var(--transition);
+    display:flex; flex-direction:column;
+  }
+  .cart-panel.open { transform:translateX(0); }
+  .cart-header {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:1rem 1.2rem; border-bottom:1px solid var(--dark4); flex-shrink:0;
+  }
+  .cart-header-title { font-family:'Bebas Neue',sans-serif; font-size:1.2rem; color:var(--white); letter-spacing:1px; }
+  .cart-header-close { background:none; border:none; color:var(--gray3); font-size:1.2rem; cursor:pointer; }
+  .cart-items { flex:1; overflow-y:auto; padding:1rem 1.2rem; }
+  .cart-item {
+    display:flex; gap:0.8rem; padding:0.8rem 0; border-bottom:1px solid rgba(255,255,255,0.04);
+    align-items:center;
+  }
+  .cart-item-preview { width:60px; height:35px; border-radius:5px; flex-shrink:0; background-size:cover; background-position:center; }
+  .cart-item-info { flex:1; }
+  .cart-item-name { font-size:0.78rem; font-weight:700; color:var(--white); }
+  .cart-item-price { font-size:0.65rem; color:var(--yellow); display:flex; align-items:center; gap:0.2rem; }
+  .cart-item-remove { background:none; border:none; color:var(--gray4); font-size:0.8rem; cursor:pointer; }
+  .cart-item-remove:hover { color:#e53935; }
+  .cart-empty { text-align:center; padding:3rem 1rem; color:var(--gray4); font-size:0.8rem; }
+  .cart-footer {
+    padding:1rem 1.2rem; border-top:1px solid var(--dark4); flex-shrink:0;
+  }
+  .cart-total {
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:0.8rem; font-size:0.85rem; font-weight:700; color:var(--white);
+  }
+  .cart-total-price { color:var(--yellow); display:flex; align-items:center; gap:0.3rem; }
+  .cart-pay-btn {
+    width:100%; padding:0.6rem; background:var(--yellow); color:var(--black); border:none;
+    border-radius:6px; cursor:pointer; font-family:'Inter',sans-serif;
+    font-size:0.7rem; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; transition:background 0.2s;
+  }
+  .cart-pay-btn:hover { background:var(--yellow-hover); }
+  .cart-pay-btn:disabled { background:var(--dark3); color:var(--gray4); cursor:not-allowed; }
+
+  .shop-tabs { display: flex; gap: 0.5rem; margin-bottom: 2rem; }
+  .shop-tab {
+    padding: 0.5rem 1.2rem; background: var(--dark2); border: 1.5px solid var(--dark4);
+    border-radius: 100px; cursor: pointer; font-family: 'Inter', sans-serif;
+    font-size: 0.65rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--gray3); transition: all 0.3s;
+  }
+  .shop-tab:hover { border-color: rgba(255,255,255,0.2); color: var(--gray2); }
+  .shop-tab.active { border-color: var(--yellow); color: var(--yellow); background: rgba(252,175,23,0.06); }
+
+  .shop-category { display: none; }
+  .shop-category.active { display: block; }
+
+  .shop-section-title {
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; color: var(--gray2);
+    letter-spacing: 1px; margin-bottom: 1rem;
+  }
+
+  .theme-shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; }
+  .theme-card {
+    background: var(--dark2); border: 1px solid var(--dark4); border-radius: 10px;
+    overflow: hidden; transition: transform 0.3s, border-color 0.3s;
+  }
+  .theme-card:hover { transform: translateY(-3px); border-color: rgba(252,175,23,0.3); }
+  .theme-card-preview {
+    width: 100%; height: 60px; display: flex; overflow: hidden; border-radius: 8px 8px 0 0;
+  }
+  .theme-card-preview-bg { width: 50%; height: 100%; }
+  .theme-card-preview-accent { width: 50%; height: 100%; }
+  .theme-card-body { padding: 0.8rem; }
+  .theme-card-name { font-size: 0.8rem; font-weight: 700; color: var(--white); margin-bottom: 0.2rem; }
+
+  @media (max-width: 500px) { .shop-grid { grid-template-columns: 1fr 1fr; } .theme-shop-grid { grid-template-columns: 1fr 1fr; } .main { padding: 1.5rem 1rem; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">
+    <div class="logo-icon">M</div>
+    GTA MIXGAME
+  </a>
+  <div class="nav-right">
+    <div style="position:relative;">
+      <input type="text" id="shop-search" placeholder="Busca en la tienda" oninput="searchShop(this.value)" style="padding:0.4rem 0.7rem 0.4rem 2rem;background:var(--dark2);border:1px solid var(--dark4);border-radius:6px;font-family:'Inter',sans-serif;font-size:0.72rem;color:var(--white);outline:none;width:180px;transition:border-color 0.3s;" onfocus="this.style.borderColor='var(--yellow)'" onblur="this.style.borderColor='var(--dark4)'">
+      <span style="position:absolute;left:0.6rem;top:50%;transform:translateY(-50%);font-size:0.7rem;color:var(--gray4);">🔍</span>
+    </div>
+    <div class="shop-coins" id="shop-coins-display" style="display:none;">
+      <img src="https://i.imgur.com/puBiWrd.png" alt="MC" style="width:18px;height:18px;vertical-align:middle;"> <span id="shop-coins-amount">0</span>
+    </div>
+    <button onclick="toggleCart()" style="position:relative;background:none;border:1px solid var(--dark4);border-radius:6px;padding:0.4rem 0.6rem;cursor:pointer;font-size:1rem;color:var(--white);transition:border-color 0.3s;" onmouseover="this.style.borderColor='var(--yellow)'" onmouseout="this.style.borderColor='var(--dark4)'">🛒<span id="cart-badge" style="display:none;position:absolute;top:-5px;right:-5px;background:var(--yellow);color:var(--black);font-size:0.5rem;font-weight:900;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;">0</span></button>
+    <a href="index.html" class="nav-back">← Volver</a>
+  </div>
+</nav>
+
+<div class="main">
+  <div class="page-header">
+    <div>
+      <div class="page-tag">Tienda</div>
+      <h1 class="page-title">TIENDA <span>MIXGAME</span></h1>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:0.5rem;align-items:center;margin-bottom:0.5rem;">
+    <div class="shop-explore">
+      <button class="shop-explore-btn" id="explore-btn" onclick="toggleExplore()">Explorar <span class="arrow">▼</span></button>
+      <div class="shop-explore-menu" id="explore-menu">
+        <button class="shop-explore-item active" onclick="filterShop('all')">Mostrar todos</button>
+        <button class="shop-explore-item" onclick="filterShop('banners')">Banners de perfil</button>
+        <button class="shop-explore-item" onclick="filterShop('superbanners')">Super banners</button>
+        <button class="shop-explore-item" onclick="filterShop('themes')">Tema de la web</button>
+        <button class="shop-explore-item" onclick="filterShop('coins')">Comprar MixCoins</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sección: Banners -->
+  <div style="margin-bottom:2.5rem;" id="shop-section-banners">
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:1.3rem;color:var(--white);letter-spacing:1px;">Banners de perfil</div>
+    <div style="width:60px;height:4px;background:var(--yellow);border-radius:2px;margin:0.4rem 0 1.2rem;"></div>
+    <div class="shop-grid" id="shop-grid"></div>
+  </div>
+
+  <!-- Sección: Super Banners -->
+  <div style="margin-bottom:2.5rem;" id="shop-section-superbanners">
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:1.3rem;color:var(--white);letter-spacing:1px;">Super banners</div>
+    <div style="width:60px;height:4px;background:var(--yellow);border-radius:2px;margin:0.4rem 0 1.2rem;"></div>
+    <div class="shop-grid" id="super-banner-grid"></div>
+  </div>
+
+  <!-- Sección: Temas -->
+  <div style="margin-bottom:2.5rem;" id="shop-section-themes">
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:1.3rem;color:var(--white);letter-spacing:1px;">Tema de la web</div>
+    <div style="width:60px;height:4px;background:var(--yellow);border-radius:2px;margin:0.4rem 0 1.2rem;"></div>
+    <div class="shop-grid" id="theme-shop-grid"></div>
+  </div>
+
+  <!-- Comprar MixCoins -->
+  <div id="buy-coins-section" style="display:none;margin-top:2.5rem;">
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:1.3rem;color:var(--white);letter-spacing:1px;">Comprar MixCoins</div>
+    <div style="width:60px;height:4px;background:var(--yellow);border-radius:2px;margin:0.4rem 0 1.2rem;"></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem;" id="coins-packs-grid"></div>
+  </div>
+
+  <!-- Canjear código al final -->
+  <div class="redeem-section" id="redeem-section" style="display:none;margin-top:2.5rem;">
+    <div class="redeem-title">Canjear Código de Regalo</div>
+    <div class="redeem-row">
+      <input type="text" id="redeem-code" placeholder="Introduce tu código..." maxlength="16">
+      <button onclick="redeemCode()">Canjear</button>
+    </div>
+    <div class="redeem-msg" id="redeem-msg"></div>
+  </div>
+
+  <div class="not-logged" id="shop-not-logged" style="display:none;">Inicia sesión para acceder a la tienda</div>
+</div>
+
+<!-- Payment Modal -->
+<div class="pay-overlay" id="pay-overlay" onclick="if(event.target===this)closePayModal()">
+  <div class="pay-modal">
+    <button class="pay-close" onclick="closePayModal()">✕</button>
+    <div class="pay-tag">Pasarela de pago</div>
+    <div class="pay-title">¿Cómo quieres pagar?</div>
+    <div class="pay-desc">Elige un método de pago para continuar con tu compra.</div>
+    <div class="pay-summary">
+      <div class="pay-summary-name" id="pay-pack-name"></div>
+      <div class="pay-summary-detail" id="pay-pack-detail"></div>
+    </div>
+    <div class="pay-methods">
+      <div class="pay-method" onclick="selectPayMethod(this,'paypal')">
+        <div class="pay-method-name">PayPal</div>
+        <div class="pay-method-desc">Paga con saldo o tarjeta vinculada.</div>
+      </div>
+      <div class="pay-method" onclick="selectPayMethod(this,'card')">
+        <div class="pay-method-name">Tarjeta</div>
+        <div class="pay-method-desc">Visa, Mastercard o débito.</div>
+      </div>
+    </div>
+    <!-- Card form -->
+    <div id="card-form" style="display:none;margin-bottom:1.2rem;">
+      <div style="margin-bottom:0.7rem;">
+        <label style="display:block;font-size:0.58rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--gray3);margin-bottom:0.3rem;">Número de tarjeta</label>
+        <input type="text" id="card-number" placeholder="1234 5678 9012 3456" maxlength="19" oninput="formatCardNumber(this)" style="width:100%;padding:0.55rem 0.8rem;background:var(--dark);border:1.5px solid var(--dark4);border-radius:5px;font-family:'Inter',sans-serif;font-size:0.8rem;color:var(--white);outline:none;box-sizing:border-box;letter-spacing:1px;" onfocus="this.style.borderColor='var(--yellow)'" onblur="this.style.borderColor='var(--dark4)'">
+      </div>
+      <div style="margin-bottom:0.7rem;">
+        <label style="display:block;font-size:0.58rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--gray3);margin-bottom:0.3rem;">Titular de la tarjeta</label>
+        <input type="text" id="card-holder" placeholder="Nombre completo" maxlength="40" style="width:100%;padding:0.55rem 0.8rem;background:var(--dark);border:1.5px solid var(--dark4);border-radius:5px;font-family:'Inter',sans-serif;font-size:0.8rem;color:var(--white);outline:none;box-sizing:border-box;text-transform:uppercase;" onfocus="this.style.borderColor='var(--yellow)'" onblur="this.style.borderColor='var(--dark4)'">
+      </div>
+      <div style="display:flex;gap:0.7rem;">
+        <div style="flex:1;">
+          <label style="display:block;font-size:0.58rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--gray3);margin-bottom:0.3rem;">Fecha de vencimiento</label>
+          <input type="text" id="card-expiry" placeholder="MM/AA" maxlength="5" oninput="formatExpiry(this)" style="width:100%;padding:0.55rem 0.8rem;background:var(--dark);border:1.5px solid var(--dark4);border-radius:5px;font-family:'Inter',sans-serif;font-size:0.8rem;color:var(--white);outline:none;box-sizing:border-box;letter-spacing:1px;" onfocus="this.style.borderColor='var(--yellow)'" onblur="this.style.borderColor='var(--dark4)'">
+        </div>
+        <div style="flex:1;">
+          <label style="display:block;font-size:0.58rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--gray3);margin-bottom:0.3rem;">CVV</label>
+          <input type="password" id="card-cvv" placeholder="•••" maxlength="4" style="width:100%;padding:0.55rem 0.8rem;background:var(--dark);border:1.5px solid var(--dark4);border-radius:5px;font-family:'Inter',sans-serif;font-size:0.8rem;color:var(--white);outline:none;box-sizing:border-box;letter-spacing:3px;" onfocus="this.style.borderColor='var(--yellow)'" onblur="this.style.borderColor='var(--dark4)'">
+        </div>
+      </div>
+    </div>
+    <!-- PayPal form -->
+    <div id="paypal-form" style="display:none;margin-bottom:1.2rem;">
+      <div style="background:#003087;border-radius:8px;padding:1.2rem;text-align:center;">
+        <div style="margin-bottom:0.5rem;">
+          <span style="font-family:'Bebas Neue',sans-serif;font-size:1.4rem;color:#fff;letter-spacing:1px;">Pay</span><span style="font-family:'Bebas Neue',sans-serif;font-size:1.4rem;color:#009cde;letter-spacing:1px;">Pal</span>
+        </div>
+        <div style="font-size:0.75rem;color:rgba(255,255,255,0.7);line-height:1.5;">Se abrirá PayPal.me para completar el pago de forma segura.</div>
+        <div id="paypal-amount" style="font-size:1.1rem;font-weight:800;color:#fff;margin-top:0.6rem;"></div>
+      </div>
+    </div>
+    <div class="pay-note">En esta demo no se cobra de verdad. Al confirmar, la compra se simula y se añaden los MixCoins a tu cuenta.</div>
+    <div class="pay-actions">
+      <button class="pay-cancel" onclick="closePayModal()">Cancelar</button>
+      <button class="pay-confirm" id="pay-confirm-btn" onclick="confirmPayment()" style="opacity:0.4;cursor:not-allowed;" disabled>Continuar pago</button>
+    </div>
+  </div>
+</div>
+
+<!-- Cart -->
+<div class="cart-overlay" id="cart-overlay" onclick="toggleCart()"></div>
+<div class="cart-panel" id="cart-panel">
+  <div class="cart-header">
+    <div>
+      <div style="font-size:0.55rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--gray3);margin-bottom:0.2rem;">Resumen de compra</div>
+      <div class="cart-header-title">Tu carrito</div>
+    </div>
+    <button class="cart-header-close" onclick="toggleCart()">✕</button>
+  </div>
+  <div class="cart-items" id="cart-items">
+    <div class="cart-empty">
+      <div style="font-weight:700;color:var(--white);margin-bottom:0.4rem;">Tu carrito está vacío.</div>
+      <div style="font-size:0.7rem;color:var(--gray4);line-height:1.5;">Empieza añadiendo un banner de perfil o un tema de la web para personalizar tu experiencia.</div>
+    </div>
+  </div>
+  <div class="cart-footer" id="cart-footer">
+    <div style="border-top:1px solid var(--dark4);padding-top:0.8rem;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:0.4rem;font-size:0.75rem;color:var(--gray3);">
+        <span>Subtotal €</span>
+        <span id="cart-subtotal-eur" style="color:var(--gray2);">0,00 €</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:0.4rem;font-size:0.75rem;color:var(--gray3);">
+        <span>Descuento de bundle</span>
+        <span id="cart-discount" style="color:#4caf50;">0,00 €</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:0.8rem;font-size:0.9rem;font-weight:800;color:var(--white);">
+        <span>Total</span>
+        <span id="cart-total-eur" style="color:var(--yellow);">0,00 €</span>
+      </div>
+      <div id="cart-balance-info" style="background:rgba(252,175,23,0.06);border:1px solid rgba(252,175,23,0.15);border-radius:6px;padding:0.5rem 0.7rem;margin-bottom:0.8rem;font-size:0.62rem;color:var(--gray3);line-height:1.5;">
+        Tu saldo: <span style="color:var(--yellow);font-weight:700;" id="cart-balance">0</span> MixCoins. Compra con códigos de regalo o recarga MixCoins.
+      </div>
+      <button class="cart-pay-btn" id="cart-pay-btn" onclick="payCart()">Finalizar pedido</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  if (typeof firebase === 'undefined') {
+    document.getElementById('shop-grid').innerHTML = '<div class="not-logged">Error: No se pudo conectar. Recarga la página.</div>';
+  } else {
+
+  firebase.initializeApp({
+    apiKey: "AIzaSyDtYNUumZtIC3NVc6S0YIp9vi1SAISdcBE",
+    authDomain: "mixgame-chat.firebaseapp.com",
+    databaseURL: "https://mixgame-chat-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "mixgame-chat"
+  });
+
+  function fmtPrice(n) { return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+
+  var db = firebase.database();
+  var currentUser = null;
+  try {
+    var accounts = JSON.parse(localStorage.getItem('mixgame_accounts') || '{}');
+    var session = localStorage.getItem('mixgame_session');
+    if (session && accounts[session]) currentUser = accounts[session];
+  } catch(e) {}
+
+  var shopItems = [
+    { id: 'banner_galaxy',   name: 'Galaxia',       price: 2000,  gradient: 'linear-gradient(135deg, #0d0033 0%, #1a0066 30%, #4a0080 60%, #0d0033 100%)' },
+    { id: 'banner_lava',     name: 'Lava',          price: 1500,  gradient: 'linear-gradient(135deg, #1a0000 0%, #cc3300 30%, #ff6600 60%, #1a0000 100%)' },
+    { id: 'banner_toxic',    name: 'Tóxico',        price: 3000,  gradient: 'linear-gradient(135deg, #001a00 0%, #00cc00 30%, #66ff00 50%, #001a00 100%)' },
+    { id: 'banner_ice',      name: 'Hielo',         price: 3500,  gradient: 'linear-gradient(135deg, #001a33 0%, #0099cc 30%, #66ccff 60%, #001a33 100%)' },
+    { id: 'banner_blood',    name: 'Sangre',        price: 1600, gradient: 'linear-gradient(135deg, #1a0000 0%, #660000 30%, #cc0000 50%, #330000 100%)' },
+    { id: 'banner_gold',     name: 'Oro Puro',      price: 4000, gradient: 'linear-gradient(135deg, #1a1400 0%, #cc9900 30%, #ffcc00 50%, #997700 70%, #1a1400 100%)' },
+    { id: 'banner_diamond',  name: 'Diamante',      price: 3600, gradient: 'linear-gradient(135deg, #0a1628 0%, #1e90ff 25%, #87ceeb 50%, #1e90ff 75%, #0a1628 100%)' },
+    { id: 'banner_rainbow',  name: 'Arcoíris',      price: 5000, gradient: 'linear-gradient(90deg, #ff0000, #ff7700, #ffff00, #00ff00, #0000ff, #8b00ff)' },
+    { id: 'banner_phantom',  name: 'Fantasma',      price: 4500,  gradient: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 30%, #0f3460 60%, #e94560 100%)' },
+    { id: 'banner_emerald',  name: 'Esmeralda',     price: 1700, gradient: 'linear-gradient(135deg, #004d40 0%, #00897b 30%, #4db6ac 60%, #004d40 100%)' },
+    { id: 'banner_inferno',  name: 'Infierno',      price: 5500, gradient: 'linear-gradient(135deg, #1a0000 0%, #b71c1c 20%, #ff6f00 50%, #ffca28 80%, #1a0000 100%)' },
+    { id: 'banner_midnight', name: 'Medianoche',    price: 3800, gradient: 'linear-gradient(135deg, #020024 0%, #090979 35%, #00d4ff 100%)' }
+  ];
+
+  var themeItems = [
+    { id: 'theme_neon',      name: 'Neón',          price: 2000,  bg: '#050505', accent: '#00e676' },
+    { id: 'theme_sakura',    name: 'Sakura',        price: 1600,  bg: '#0d0608', accent: '#ff80ab' },
+    { id: 'theme_cyber',     name: 'Cyber',         price: 1800, bg: '#05050a', accent: '#00e5ff' },
+    { id: 'theme_vintage',   name: 'Vintage',       price: 2500, bg: '#0d0a06', accent: '#d4a574' },
+    { id: 'theme_matrix',    name: 'Matrix',        price: 3500, bg: '#000500', accent: '#00ff41' },
+    { id: 'theme_sunset',    name: 'Puesta de Sol',  price: 4700, bg: '#0a0505', accent: '#ff6e40' },
+    { id: 'theme_arctic',    name: 'Ártico',        price: 5600,  bg: '#0a0d10', accent: '#b3e5fc' },
+    { id: 'theme_grape',     name: 'Uva',           price: 1550, bg: '#0a050d', accent: '#ce93d8' },
+    { id: 'theme_rust',      name: 'Óxido',         price: 6000, bg: '#0d0806', accent: '#bf6830' },
+    { id: 'theme_mint',      name: 'Menta',         price: 5000, bg: '#050d0a', accent: '#69f0ae' },
+    { id: 'theme_fire',      name: 'Fuego',         price: 6500, bg: '#0d0500', accent: '#ff5722' },
+    { id: 'theme_royal',     name: 'Real',          price: 3550, bg: '#070510', accent: '#7e57c2' }
+  ];
+
+  var superBannerItems = [
+    { id: 'sbanner_grove', name: 'Grand Theft Auto V', price: 10000, image: 'https://i.imgur.com/Rwve3wt.jpeg' },
+    { id: 'sbanner_gtavi', name: 'Grand Theft Auto VI', price: 40000, image: 'https://i.imgur.com/zNmXTOS.png' },
+    { id: 'sbanner_arma3', name: 'Arma 3', price: 15000, image: 'https://i.imgur.com/H0nTg7F.png' },
+    { id: 'sbanner_arma3b', name: 'Arma 3', price: 20000, image: 'https://i.imgur.com/nEjuNma.png' },
+    { id: 'sbanner_arma3c', name: 'Arma 3', price: 10000, image: 'https://i.imgur.com/Ph0p120.png' },
+    { id: 'sbanner_gtasa1', name: 'Grand Theft Auto San Andreas', price: 34500, image: 'https://i.imgur.com/aYhsA8t.jpeg' },
+    { id: 'sbanner_gtasa2', name: 'Grand Theft Auto San Andreas', price: 9000, image: 'https://i.imgur.com/56wr5CH.jpeg' },
+    { id: 'sbanner_cod', name: 'Call of Duty', price: 20000, image: 'https://i.imgur.com/lZ3YW0v.jpeg' },
+    { id: 'sbanner_cod2', name: 'Call of Duty', price: 20000, image: 'https://i.imgur.com/d5Loj97.jpeg' },
+    { id: 'sbanner_cod6a', name: 'Call of Duty 6', price: 60000, image: 'https://i.imgur.com/7TuAA6U.jpeg' },
+    { id: 'sbanner_cod6b', name: 'Call of Duty 6', price: 65000, image: 'https://i.imgur.com/NwMY46K.png' },
+    { id: 'sbanner_cod6c', name: 'Call of Duty 6', price: 65000, image: 'https://i.imgur.com/rAwfyCl.png' },
+    { id: 'sbanner_cod6d', name: 'Call of Duty 6', price: 64000, image: 'https://i.imgur.com/YkXfwcU.png' },
+    { id: 'sbanner_codbo7', name: 'Call of Duty Black Ops 7', price: 70000, image: 'https://i.imgur.com/riUKlox.png' },
+    { id: 'sbanner_pokemon1', name: 'Pokémon', price: 12500, image: 'https://i.imgur.com/MYVMMiJ.jpeg' },
+    { id: 'sbanner_pokemon2', name: 'Pokémon', price: 15000, image: 'https://i.imgur.com/XyrQESx.jpeg' },
+    { id: 'sbanner_pokemon3', name: 'Pokémon', price: 10000, image: 'https://i.imgur.com/vItyhzW.jpeg' },
+    { id: 'sbanner_pokemon4', name: 'Pokémon', price: 20000, image: 'https://i.imgur.com/VlJddq9.png' },
+    { id: 'sbanner_pokemon5', name: 'Pokémon', price: 8000, image: 'https://i.imgur.com/om7XFIB.jpeg' },
+    { id: 'sbanner_pokemon6', name: 'Pokémon', price: 30500, image: 'https://i.imgur.com/ZkwGvBh.png' },
+    { id: 'sbanner_anime1', name: 'Anime', price: 7500, image: 'https://i.imgur.com/eC6XbRr.jpeg' },
+    { id: 'sbanner_anime2', name: 'Anime', price: 16700, image: 'https://i.imgur.com/F8R84lS.jpeg' },
+    { id: 'sbanner_anime3', name: 'Anime', price: 0, image: 'https://i.imgur.com/qDU2Yxs.jpeg' },
+    { id: 'sbanner_anime4', name: 'Anime', price: 0, image: 'https://i.imgur.com/OXutYUV.png' },
+    { id: 'sbanner_anime5', name: 'Anime', price: 0, image: 'https://i.imgur.com/vSKlpox.jpeg' },
+    { id: 'sbanner_anime6', name: 'Anime', price: 0, image: 'https://i.imgur.com/kFr0mzt.png' },
+    { id: 'sbanner_anime7', name: 'Anime', price: 0, image: 'https://i.imgur.com/7fGrIjj.png' },
+    { id: 'sbanner_anime8', name: 'Anime', price: 0, image: 'https://i.imgur.com/76zKCNf.png' },
+    { id: 'sbanner_anime9', name: 'Anime', price: 0, image: 'https://i.imgur.com/icidBPW.png' }
+  ];
+
+  function switchShopTab(tab, btn) {
+    document.querySelectorAll('.shop-tab').forEach(function(t) { t.classList.remove('active'); });
+    document.querySelectorAll('.shop-category').forEach(function(c) { c.classList.remove('active'); });
+    btn.classList.add('active');
+    document.getElementById('shop-cat-' + tab).classList.add('active');
+  }
+
+  var redeemCodes = {
+    'MIXGAME100': 100,
+    'GRATIS50': 50,
+    'VIP200': 200,
+    'TEST500': 500
+  };
+
+  var userCoins = 0;
+  var ownedItems = {};
+
+  var coinPacks = [
+    { id: 'pack_200',   coins: 200,   price: 1.00,  bonus: 0,  label: 'Básico' },
+    { id: 'pack_350',  coins: 350,  price: 3.50,  bonus: 0,  label: 'Estándar' },
+    { id: 'pack_750',  coins: 750,  price: 10.00,  bonus: 0, label: 'Popular', popular: true },
+    { id: 'pack_1000',  coins: 1000,  price: 15.99,  bonus: 500, label: 'Premium' },
+    { id: 'pack_2000', coins: 2000, price: 25.00,  bonus: 500, label: 'Mega Pack' },
+    { id: 'pack_5000', coins: 5000, price: 30.00, bonus: 2000, label: 'Ultimate', popular: false }
+  ];
+
+  function renderCoinPacks() {
+    var grid = document.getElementById('coins-packs-grid');
+    if (!grid) return;
+    var html = '';
+    coinPacks.forEach(function(pack) {
+      html += '<div class="coin-pack">';
+      if (pack.popular) html += '<div class="coin-pack-popular">Popular</div>';
+      html += '<div class="coin-pack-icon"><img src="https://i.imgur.com/puBiWrd.png" alt="MC" style="width:40px;height:40px;"></div>';
+      html += '<div class="coin-pack-amount">' + pack.coins.toLocaleString() + '</div>';
+      html += '<div class="coin-pack-label">' + pack.label + '</div>';
+      if (pack.bonus > 0) {
+        html += '<div class="coin-pack-bonus">+' + pack.bonus + ' BONUS</div>';
+      } else {
+        html += '<div class="coin-pack-bonus" style="color:transparent;">—</div>';
+      }
+      html += '<div class="coin-pack-price">' + pack.price.toFixed(2).replace('.', ',') + ' €</div>';
+      html += '<button class="coin-pack-btn" onclick="buyCoinPack(\'' + pack.id + '\',' + pack.coins + ',' + pack.bonus + ',' + pack.price + ')">Comprar</button>';
+      html += '</div>';
+    });
+    grid.innerHTML = html;
+  }
+
+  var pendingPack = null;
+  var selectedMethod = null;
+
+  function buyCoinPack(packId, coins, bonus, price) {
+    if (!currentUser) return;
+    pendingPack = { id: packId, coins: coins, bonus: bonus, price: price };
+    selectedMethod = null;
+    var total = coins + bonus;
+    document.getElementById('pay-pack-name').textContent = total.toLocaleString() + ' MixCoins';
+    document.getElementById('pay-pack-detail').textContent = 'Comprar · ' + coins + ' MC' + (bonus > 0 ? ' + ' + bonus + ' bonus' : '') + ' · ' + price.toFixed(2).replace('.', ',') + ' €';
+    document.querySelectorAll('.pay-method').forEach(function(m) { m.classList.remove('selected'); });
+    var btn = document.getElementById('pay-confirm-btn');
+    btn.disabled = true;
+    btn.style.opacity = '0.4';
+    btn.style.cursor = 'not-allowed';
+    document.getElementById('pay-overlay').classList.add('open');
+  }
+
+  function selectPayMethod(el, method) {
+    selectedMethod = method;
+    document.querySelectorAll('.pay-method').forEach(function(m) { m.classList.remove('selected'); });
+    el.classList.add('selected');
+    var btn = document.getElementById('pay-confirm-btn');
+    var cardForm = document.getElementById('card-form');
+    var paypalForm = document.getElementById('paypal-form');
+    if (method === 'card') {
+      cardForm.style.display = 'block';
+      paypalForm.style.display = 'none';
+      btn.disabled = true;
+      btn.style.opacity = '0.4';
+      btn.style.cursor = 'not-allowed';
+      checkCardForm();
+    } else if (method === 'paypal') {
+      cardForm.style.display = 'none';
+      paypalForm.style.display = 'block';
+      if (pendingPack) {
+        document.getElementById('paypal-amount').textContent = pendingPack.price.toFixed(2).replace('.', ',') + ' €';
+      }
+      btn.disabled = false;
+      btn.style.opacity = '1';
+      btn.style.cursor = 'pointer';
+    }
+  }
+
+  function checkPaypalForm() {}
+
+  function checkCardForm() {
+    var num = (document.getElementById('card-number').value || '').replace(/\s/g, '');
+    var holder = (document.getElementById('card-holder').value || '').trim();
+    var expiry = (document.getElementById('card-expiry').value || '').trim();
+    var cvv = (document.getElementById('card-cvv').value || '').trim();
+    var btn = document.getElementById('pay-confirm-btn');
+    if (num.length >= 13 && holder.length >= 3 && expiry.length === 5 && cvv.length >= 3) {
+      btn.disabled = false;
+      btn.style.opacity = '1';
+      btn.style.cursor = 'pointer';
+    } else {
+      btn.disabled = true;
+      btn.style.opacity = '0.4';
+      btn.style.cursor = 'not-allowed';
+    }
+  }
+
+  function formatCardNumber(input) {
+    var v = input.value.replace(/\D/g, '').substring(0, 16);
+    var formatted = v.replace(/(.{4})/g, '$1 ').trim();
+    input.value = formatted;
+    if (selectedMethod === 'card') checkCardForm();
+  }
+
+  function formatExpiry(input) {
+    var v = input.value.replace(/\D/g, '').substring(0, 4);
+    if (v.length >= 3) v = v.substring(0, 2) + '/' + v.substring(2);
+    input.value = v;
+    if (selectedMethod === 'card') checkCardForm();
+  }
+
+  // Listen for input changes on card fields
+  document.addEventListener('input', function(e) {
+    if (['card-holder', 'card-cvv'].indexOf(e.target.id) !== -1 && selectedMethod === 'card') checkCardForm();
+  });
+
+  function closePayModal() {
+    document.getElementById('pay-overlay').classList.remove('open');
+    document.getElementById('card-form').style.display = 'none';
+    document.getElementById('paypal-form').style.display = 'none';
+    document.getElementById('card-number').value = '';
+    document.getElementById('card-holder').value = '';
+    document.getElementById('card-expiry').value = '';
+    document.getElementById('card-cvv').value = '';
+    pendingPack = null;
+    selectedMethod = null;
+  }
+
+  function confirmPayment() {
+    if (!pendingPack || !selectedMethod || !currentUser) return;
+    var total = pendingPack.coins + pendingPack.bonus;
+    var sk = currentUser.displayName.replace(/[.#$\/\[\]]/g, '_');
+
+    if (selectedMethod === 'paypal') {
+      // Abrir PayPal.me con el precio
+      var paypalUser = 'TU_USUARIO_PAYPAL'; // Cambia esto por tu usuario de PayPal
+      var price = pendingPack.price.toFixed(2);
+      window.open('https://paypal.me/' + paypalUser + '/' + price + 'EUR', '_blank');
+      // Dar coins después (demo)
+      db.ref('shop/' + sk + '/coins').transaction(function(v) { return (v || 0) + total; });
+      closePayModal();
+      alert('✅ Se ha abierto PayPal. Una vez completado el pago, recibirás +' + total + ' MixCoins.');
+    } else {
+      // Tarjeta (demo)
+      db.ref('shop/' + sk + '/coins').transaction(function(v) { return (v || 0) + total; });
+      closePayModal();
+      alert('✅ ¡Compra realizada! +' + total + ' MixCoins añadidos a tu cuenta.');
+    }
+  }
+
+  function loadShop() {
+    if (!currentUser) {
+      document.getElementById('shop-not-logged').style.display = 'block';
+      return;
+    }
+    document.getElementById('shop-coins-display').style.display = 'flex';
+    document.getElementById('redeem-section').style.display = 'block';
+    document.getElementById('buy-coins-section').style.display = 'block';
+    renderCoinPacks();
+    renderShop(); // Renderizar inmediatamente con datos vacíos
+    var sk = currentUser.displayName.replace(/[.#$\/\[\]]/g, '_');
+    db.ref('shop/' + sk).on('value', function(snap) {
+      var data = snap.val() || {};
+      userCoins = data.coins || 0;
+      ownedItems = data.owned || {};
+      renderShop(); // Re-renderizar con datos de Firebase
+    });
+  }
+
+  function renderShop() {
+    document.getElementById('shop-coins-amount').textContent = fmtPrice(userCoins);
+
+    // Banners
+    var grid = document.getElementById('shop-grid');
+    var html = '';
+    shopItems.forEach(function(item) {
+      var owned = ownedItems[item.id];
+      html += '<div class="shop-card">';
+      html += '<div class="shop-card-preview" style="background:' + item.gradient + ';"></div>';
+      html += '<div class="shop-card-body">';
+      html += '<div class="shop-card-name">' + item.name + '</div>';
+      html += '<div style="display:flex;align-items:center;justify-content:space-between;">';
+      if (item.price > 0) {
+        html += '<div class="shop-card-price"><img src="https://i.imgur.com/puBiWrd.png" alt="MC" style="width:18px;height:18px;vertical-align:middle;"> ' + fmtPrice(item.price) + ' MixCoins</div>';
+      } else {
+        html += '<div class="shop-card-price" style="color:#4caf50;">Gratis</div>';
+      }
+      html += '<button onclick="giftItem(\'' + item.id + '\',\'' + item.name + '\',' + item.price + ')" style="background:none;border:none;cursor:pointer;font-size:0.85rem;" title="Regalar">🎁</button>';
+      html += '</div>';
+      if (owned) {
+        html += '<button class="shop-card-btn owned">✓ Comprado</button>';
+      } else if (item.price === 0) {
+        html += '<button class="shop-card-btn" onclick="addToCart(\'' + item.id + '\',\'' + item.name + '\',' + item.price + ',\'' + item.gradient.replace(/'/g,"\\'") + '\')">Añadir al carrito</button>';
+      } else if (userCoins >= item.price) {
+        html += '<button class="shop-card-btn" onclick="addToCart(\'' + item.id + '\',\'' + item.name + '\',' + item.price + ',\'' + item.gradient.replace(/'/g,"\\'") + '\')">Añadir al carrito</button>';
+      } else {
+        html += '<button class="shop-card-btn locked">Solo con MixCoins</button>';
+      }
+      html += '</div></div>';
+    });
+    grid.innerHTML = html;
+
+    // Super Banners
+    var sGrid = document.getElementById('super-banner-grid');
+    var shtml = '';
+    superBannerItems.forEach(function(item) {
+      var owned = ownedItems[item.id];
+      shtml += '<div class="shop-card">';
+      shtml += '<div class="shop-card-preview" style="background:url(\'' + item.image + '\') center/cover no-repeat;"></div>';
+      shtml += '<div class="shop-card-body">';
+      shtml += '<div class="shop-card-name">' + item.name + '</div>';
+      shtml += '<div style="display:flex;align-items:center;justify-content:space-between;">';
+      if (item.price > 0) {
+        shtml += '<div class="shop-card-price"><img src="https://i.imgur.com/puBiWrd.png" alt="MC" style="width:18px;height:18px;vertical-align:middle;"> ' + fmtPrice(item.price) + ' MixCoins</div>';
+      } else {
+        shtml += '<div class="shop-card-price" style="color:#4caf50;">Gratis</div>';
+      }
+      shtml += '<button onclick="giftItem(\'' + item.id + '\',\'' + item.name + '\',' + item.price + ')" style="background:none;border:none;cursor:pointer;font-size:0.85rem;" title="Regalar">🎁</button>';
+      shtml += '</div>';
+      if (owned) {
+        shtml += '<button class="shop-card-btn owned">✓ Comprado</button>';
+      } else if (item.price === 0 || userCoins >= item.price) {
+        shtml += '<button class="shop-card-btn" onclick="addSuperToCart(\'' + item.id + '\',\'' + item.name + '\',' + item.price + ',' + superBannerItems.indexOf(item) + ')">Añadir al carrito</button>';
+      } else {
+        shtml += '<button class="shop-card-btn locked">Solo con MixCoins</button>';
+      }
+      shtml += '</div></div>';
+    });
+    sGrid.innerHTML = shtml;
+
+    // Temas
+    var tGrid = document.getElementById('theme-shop-grid');
+    var thtml = '';
+    themeItems.forEach(function(item) {
+      var owned = ownedItems[item.id];
+      thtml += '<div class="shop-card">';
+      thtml += '<div class="shop-card-preview" style="background:linear-gradient(135deg, ' + item.bg + ' 50%, ' + item.accent + ' 50%);"></div>';
+      thtml += '<div class="shop-card-body">';
+      thtml += '<div class="shop-card-name">' + item.name + '</div>';
+      thtml += '<div style="display:flex;align-items:center;justify-content:space-between;">';
+      thtml += '<div class="shop-card-price"><img src="https://i.imgur.com/puBiWrd.png" alt="MC" style="width:18px;height:18px;vertical-align:middle;"> ' + fmtPrice(item.price) + ' MixCoins</div>';
+      thtml += '<button onclick="giftItem(\'' + item.id + '\',\'' + item.name + '\',' + item.price + ')" style="background:none;border:none;cursor:pointer;font-size:0.85rem;" title="Regalar">🎁</button>';
+      thtml += '</div>';
+      if (owned) {
+        thtml += '<button class="shop-card-btn owned">✓ Comprado</button>';
+      } else if (userCoins >= item.price) {
+        var preview = 'linear-gradient(135deg, ' + item.bg + ' 50%, ' + item.accent + ' 50%)';
+        thtml += '<button class="shop-card-btn" onclick="addToCart(\'' + item.id + '\',\'' + item.name + '\',' + item.price + ',\'' + preview.replace(/'/g,"\\'") + '\')">Añadir al carrito</button>';
+      } else {
+        thtml += '<button class="shop-card-btn locked">Solo con MixCoins</button>';
+      }
+      thtml += '</div></div>';
+    });
+    tGrid.innerHTML = thtml;
+  }
+
+  function buyItem(itemId, itemName, price) {
+    if (!currentUser || userCoins < price || ownedItems[itemId]) return;
+    var sk = currentUser.displayName.replace(/[.#$\/\[\]]/g, '_');
+    db.ref('shop/' + sk + '/coins').set(userCoins - price);
+    db.ref('shop/' + sk + '/owned/' + itemId).set(true);
+  }
+
+  // Cart system
+  var cart = [];
+
+  function addSuperToCart(id, name, price, idx) {
+    var item = superBannerItems[idx];
+    if (!item) return;
+    var gradient = 'url(' + item.image + ') center/cover no-repeat';
+    addToCart(id, name, price, gradient);
+  }
+
+  function addToCart(id, name, price, gradient) {
+    if (cart.find(function(c) { return c.id === id; })) return;
+    cart.push({ id: id, name: name, price: price, gradient: gradient });
+    renderCart();
+    updateCartBadge();
+  }
+
+  function removeFromCart(id) {
+    cart = cart.filter(function(c) { return c.id !== id; });
+    renderCart();
+    updateCartBadge();
+  }
+
+  function toggleCart() {
+    document.getElementById('cart-panel').classList.toggle('open');
+    document.getElementById('cart-overlay').classList.toggle('open');
+  }
+
+  function updateCartBadge() {
+    var badge = document.getElementById('cart-badge');
+    if (cart.length > 0) {
+      badge.textContent = cart.length;
+      badge.style.display = 'flex';
+    } else {
+      badge.style.display = 'none';
+    }
+  }
+
+  var MC_TO_EUR = 0.01; // 1 MixCoin = 0.01€
+  var BUNDLE_DISCOUNT = 0.10; // 10% descuento al comprar 3+ items
+
+  function renderCart() {
+    var container = document.getElementById('cart-items');
+    if (!container) return;
+    var balanceEl = document.getElementById('cart-balance');
+    if (balanceEl) balanceEl.textContent = fmtPrice(userCoins);
+
+    if (cart.length === 0) {
+      container.innerHTML = '<div class="cart-empty"><div style="font-weight:700;color:var(--white);margin-bottom:0.4rem;">Tu carrito está vacío.</div><div style="font-size:0.7rem;color:var(--gray4);line-height:1.5;">Empieza añadiendo un banner de perfil o un tema de la web para personalizar tu experiencia.</div></div>';
+      var se = document.getElementById('cart-subtotal-eur'); if (se) se.textContent = '0,00 €';
+      var cs = document.getElementById('cart-subtotal'); if (cs) cs.textContent = '0 MC';
+      var cd = document.getElementById('cart-discount'); if (cd) cd.textContent = '0,00 €';
+      var te = document.getElementById('cart-total-eur'); if (te) te.textContent = '0,00 €';
+      var payBtn = document.getElementById('cart-pay-btn');
+      if (payBtn) { payBtn.disabled = true; payBtn.textContent = 'Finalizar pedido'; }
+      return;
+    }
+
+    var totalMC = 0;
+    var html = '';
+    cart.forEach(function(item) {
+      totalMC += item.price;
+      html += '<div class="cart-item">';
+      html += '<div class="cart-item-preview" style="background:' + item.gradient + ';"></div>';
+      html += '<div class="cart-item-info">';
+      html += '<div class="cart-item-name">' + item.name + '</div>';
+      html += '<div class="cart-item-price">';
+      if (item.price > 0) {
+        html += '<img src="https://i.imgur.com/puBiWrd.png" alt="MC" style="width:14px;height:14px;"> ' + fmtPrice(item.price) + ' MC';
+      } else {
+        html += '<span style="color:#4caf50;">Gratis</span>';
+      }
+      html += '</div>';
+      html += '</div>';
+      html += '<button class="cart-item-remove" onclick="removeFromCart(\'' + item.id + '\')" title="Quitar">✕</button>';
+      html += '</div>';
+    });
+    container.innerHTML = html;
+
+    var subtotalEur = totalMC * MC_TO_EUR;
+    var discount = cart.length >= 3 ? subtotalEur * BUNDLE_DISCOUNT : 0;
+    var totalEur = subtotalEur - discount;
+
+    document.getElementById('cart-subtotal-eur').textContent = totalMC > 0 ? subtotalEur.toFixed(2).replace('.', ',') + ' €' : 'Gratis';
+    document.getElementById('cart-discount').textContent = discount > 0 ? '-' + discount.toFixed(2).replace('.', ',') + ' €' : '0,00 €';
+    document.getElementById('cart-total-eur').textContent = totalMC > 0 ? totalEur.toFixed(2).replace('.', ',') + ' €' : 'Gratis';
+
+    var payBtn = document.getElementById('cart-pay-btn');
+    if (userCoins >= totalMC) {
+      payBtn.disabled = false;
+      payBtn.textContent = totalMC > 0 ? 'Finalizar pedido — ' + fmtPrice(totalMC) + ' MC' : 'Finalizar pedido';
+    } else {
+      payBtn.disabled = true;
+      payBtn.textContent = 'MixCoins insuficientes';
+    }
+  }
+
+  function payCart() {
+    if (!currentUser || cart.length === 0) return;
+    var total = 0;
+    cart.forEach(function(c) { total += c.price; });
+    if (userCoins < total) return;
+    if (!confirm('¿Pagar ' + fmtPrice(total) + ' MixCoins por ' + cart.length + ' artículo(s)?')) return;
+    var sk = currentUser.displayName.replace(/[.#$\/\[\]]/g, '_');
+    if (total > 0) db.ref('shop/' + sk + '/coins').set(userCoins - total);
+    var promises = [];
+    cart.forEach(function(item) {
+      promises.push(db.ref('shop/' + sk + '/owned/' + item.id).set(true));
+      promises.push(db.ref('shop/' + sk + '/purchaseTimes/' + item.id).set(Date.now()));
+    });
+    Promise.all(promises).then(function() {
+      cart = [];
+      toggleCart();
+      setTimeout(function() {
+        renderCart();
+        updateCartBadge();
+      }, 300);
+      alert('✅ ¡Compra realizada! Los banners ya aparecen en tu perfil.');
+    }).catch(function(err) {
+      alert('❌ Error al guardar la compra: ' + err.message);
+    });
+  }
+
+  function giftItem(itemId, itemName, price) {
+    if (!currentUser) return;
+    if (userCoins < price) { alert('No tienes suficientes MixCoins para regalar.'); return; }
+    var recipient = prompt('¿A quién quieres regalar "' + itemName + '"?\nEscribe el nombre de usuario:');
+    if (!recipient || !recipient.trim()) return;
+    recipient = recipient.trim();
+    if (recipient.toLowerCase() === currentUser.displayName.toLowerCase()) { alert('No puedes regalarte a ti mismo.'); return; }
+    if (!confirm('¿Regalar ' + itemName + ' a ' + recipient + ' por ' + fmtPrice(price) + ' MixCoins?')) return;
+    var sk = currentUser.displayName.replace(/[.#$\/\[\]]/g, '_');
+    var rk = recipient.replace(/[.#$\/\[\]]/g, '_');
+    // Quitar coins al que regala
+    db.ref('shop/' + sk + '/coins').set(userCoins - price);
+    // Dar item al destinatario
+    db.ref('shop/' + rk + '/owned/' + itemId).set(true);
+    alert('🎁 ¡Regalo enviado! ' + recipient + ' ha recibido "' + itemName + '".');
+  }
+
+  function redeemCode() {
+    if (!currentUser) return;
+    var input = document.getElementById('redeem-code');
+    var code = input.value.trim().toUpperCase();
+    var msg = document.getElementById('redeem-msg');
+    if (!code) return;
+
+    var sk = currentUser.displayName.replace(/[.#$\/\[\]]/g, '_');
+    db.ref('shop/' + sk + '/usedCodes/' + code).once('value', function(snap) {
+      if (snap.val()) {
+        msg.textContent = '❌ Ya has usado este código.';
+        msg.style.color = '#e53935'; msg.style.display = 'block';
+        return;
+      }
+      var amount = redeemCodes[code];
+      if (!amount) {
+        msg.textContent = '❌ Código no válido.';
+        msg.style.color = '#e53935'; msg.style.display = 'block';
+        return;
+      }
+      db.ref('shop/' + sk + '/coins').transaction(function(v) { return (v || 0) + amount; });
+      db.ref('shop/' + sk + '/usedCodes/' + code).set(true);
+      msg.textContent = '✅ +' + amount + ' MixCoins añadidos!';
+      msg.style.color = '#4caf50'; msg.style.display = 'block';
+      input.value = '';
+      setTimeout(function() { msg.style.display = 'none'; }, 3000);
+    });
+  }
+
+  document.getElementById('redeem-code').addEventListener('keydown', function(e) { if (e.key === 'Enter') redeemCode(); });
+
+  if (currentUser) loadShop();
+
+  function toggleExplore() {
+    document.getElementById('explore-menu').classList.toggle('open');
+    document.getElementById('explore-btn').classList.toggle('open');
+  }
+
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('.shop-explore')) {
+      document.getElementById('explore-menu').classList.remove('open');
+      document.getElementById('explore-btn').classList.remove('open');
+    }
+  });
+
+  function filterShop(cat) {
+    var banners = document.getElementById('shop-section-banners');
+    var superbanners = document.getElementById('shop-section-superbanners');
+    var themes = document.getElementById('shop-section-themes');
+    var coins = document.getElementById('buy-coins-section');
+    var redeem = document.getElementById('redeem-section');
+    if (cat === 'all') { banners.style.display = ''; superbanners.style.display = ''; themes.style.display = ''; coins.style.display = 'block'; redeem.style.display = 'block'; }
+    else if (cat === 'banners') { banners.style.display = ''; superbanners.style.display = 'none'; themes.style.display = 'none'; coins.style.display = 'none'; redeem.style.display = 'none'; }
+    else if (cat === 'superbanners') { banners.style.display = 'none'; superbanners.style.display = ''; themes.style.display = 'none'; coins.style.display = 'none'; redeem.style.display = 'none'; }
+    else if (cat === 'themes') { banners.style.display = 'none'; superbanners.style.display = 'none'; themes.style.display = ''; coins.style.display = 'none'; redeem.style.display = 'none'; }
+    else if (cat === 'coins') { banners.style.display = 'none'; superbanners.style.display = 'none'; themes.style.display = 'none'; coins.style.display = 'block'; redeem.style.display = 'block'; }
+    document.querySelectorAll('.shop-explore-item').forEach(function(i) { i.classList.remove('active'); });
+    event.target.classList.add('active');
+    document.getElementById('explore-menu').classList.remove('open');
+    document.getElementById('explore-btn').classList.remove('open');
+  }
+
+  function searchShop(query) {
+    query = query.toLowerCase().trim();
+    document.querySelectorAll('.shop-card').forEach(function(card) {
+      var name = card.querySelector('.shop-card-name').textContent.toLowerCase();
+      card.style.display = (!query || name.indexOf(query) !== -1) ? '' : 'none';
+    });
+    // Mostrar ambas secciones al buscar
+    if (query) {
+      document.getElementById('shop-section-banners').style.display = '';
+      document.getElementById('shop-section-superbanners').style.display = '';
+      document.getElementById('shop-section-themes').style.display = '';
+    }
+  }
+
+  } // end firebase check
+</script>
+</body>
+</html>
